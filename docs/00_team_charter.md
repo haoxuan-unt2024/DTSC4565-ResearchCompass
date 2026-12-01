@@ -72,6 +72,20 @@ Each task has one owner and a "done when" condition. These become GitHub Issues 
 | Aayush | Own `proposal.py` / `bib` demo; optional se-agent **Run 3** (prompt 06) | Demo script rehearsed; run logged or skipped with a reason |
 | Aayush | Final retrospective and presentation slides (six beats, Full Spec §11) | Every member has rehearsed their beat |
 
+### Final project — the se-agent prompt (`teamXX_project.md`)
+
+The deliverable is one prompt; the instructor runs it. Each section has one reviewer who checks it against our
+Full Spec and the course rubric. Everyone signs off before submission (the course checklist requires that every
+member reviewed it).
+
+| Owner | Task | Done when |
+|---|---|---|
+| Haoxuan | Replace `XX` with our team number (file name and title); check Section 4 against Full Spec §2 | IDs, numbers and Must/Should labels match; differences are listed in Full Spec §9.1 |
+| Dipesh | Review Sections 2 and 6 (boundary, entities, layers, Paperclip SDK calls) for the ch05 and ch06 agents | Every entity and module named in the prompt exists in our models and architecture |
+| Sulav | Review Sections 4 (acceptance criteria) and 8; confirm the sample-data rule makes criterion 3 come out as stated | Worked by hand: federated ≈ 84 "promising", hallucination "saturated", quantum "too narrow" |
+| Aayush | Prompt engineer: run `check_submission.py` and `cost_estimate.py` after every edit; keep the length down | Only the known router FAILs and the length warning remain; results in workbook §7 |
+| All | Read the whole prompt; tick your name: Haoxuan ☐ Dipesh ☐ Sulav ☐ Aayush ☐ | All four ticked, then Haoxuan submits the file to the instructor |
+
 ## Process
 - **Model:** incremental, Scrum-lite, three one-week sprints (reasons in Full Spec §1).
 - **Stand-up:** three lines (done / next / blocked) in class, and in the sprint's Issue thread on other days by 9 pm.

@@ -104,6 +104,8 @@ Full map with mutation results for R1–R35: [05_test_plan.md](05_test_plan.md).
 | 0 | 2026-11-11 | none (chat with Claude, outside se-agent) | Claude | not tracked | first drafts of brief, workbook, app, tests | tests missed a recency off-by-one and a dedup bug; fixed via mutation |
 | 0b | 2026-11-22 | none (Claude Code session, outside se-agent) | Claude | not tracked | brief v2, Full Spec and phase docs; code for R16, R17, R23, R26–R28; 30 test cases; found the broken test layout and `uv sync` failure | two weak tests (caught by mutation); a wrong claim in the models draft (caught by reading the code); role assignment is a proposal until the team confirms |
 | 1 | TODO | 01, 02, 03 | gpt-6-luna | est. ≈ $0.01 | | |
+| F0 | 2026-12-01 | `teamXX_project.md` through `check_submission.py` and `cost_estimate.py` (no model calls) | gpt-6-luna (estimate only) | Typical ≈ 182k tokens, $0.03 | confirmed the eight sections, the four prompt names, flat layout, no secrets | the checker reports that ch07 and ch08 never receive our text in the current router; added the "Project facts" handoff rule (Full Spec §9.1) |
+| F1 | TODO (instructor) | final run: ch05–ch08 via `prompt_router.py` | instructor's choice | TODO | | |
 
 - **Prompt review checklist (PROMPT_TEMPLATE) for `se-agent-prompts/prompts/01–07` · AB [__]:**
   ☑ Role and Task specific enough for the router to tell them apart ☑ Output formats checkable in five minutes (tables + `Status:` line) ☑ Constraints stop scope creep ("do not add features…") ☑ Verification asks for assumptions and gaps ☑ No secrets or personal data ☐ Tested on `examples/water-tracker.md` with the cheap model (TODO before Run 1)

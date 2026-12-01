@@ -433,6 +433,35 @@ We will not run 04 (implementer) or 07 (integrator): the code exists and is revi
 
 - **Before we request a run, we confirm:** ☑ `uv run pytest` passes in our se-agent fork ☑ Run Brief is 4,000 characters or fewer (3,823) ☑ each prompt follows the 8-section template ☐ brief re-read by someone other than its author (TODO) ☐ run request Issue filed.
 
+### 9.1 Final project prompt (replaces the run plan above for the final submission)
+The final deliverable is one prompt, [`teamXX_project.md`](../teamXX_project.md) (rename `XX` to our team number
+before submitting). The instructor runs it with se-agent's own four prompts (`ch05_process_model.md`,
+`ch06_architecture.md`, `ch07-design.md`, `ch08-software-testing.md`). Our prompts 01–07 above are not submitted;
+they stay in the repo as course history.
+
+**How the prompt differs from this Full Spec, and why**
+
+| Change | Why |
+|---|---|
+| Scope for the run: R1–R12 and R26–R34 (Inc 1), R13–R17 (Inc 2), R19–R23 (Inc 3). R18, R24 (AI reader) and R25 are left out | An agent reply is capped at about 16k tokens, so the code has to fit; leaving out R24 also means the generated app has no AI feature and sends no data to a model |
+| Flat Python files (`compass.py`, `models.py`, `storage.py`, `sources.py`, `sample_data.py`, `survey.py`, `topics.py`, `proposal.py`, `test_*.py`) instead of a package | The router saves only bare `.py` / `.html` / `.css` / `.js` file names, with no folders |
+| Sample data: 16 records `demo_01`…`demo_16` in a Python module, with placeholder author names | JSON files are not extracted; placeholder authors keep fictional people out of the data |
+| The prompt states the exact Paperclip SDK calls the adapter may use | The agents cannot read the SDK; without these calls they would guess at the API |
+| The modeling and architecture agents must end with a "Project facts" section | In the current `prompt_router.py`, `ch07-design.md` has no description placeholder and `ch08` uses a lower-case one, so those two agents see only earlier outputs (`check_submission.py` flags both) |
+
+**Checks before submitting** (run from our se-agent clone, no model calls, no cost; 2026-12-01):
+`uv run python check_submission.py ../DTSC4565-ResearchCompass/teamXX_project.md`. Results: eight sections ✓,
+no secrets ✓, no personal data ✓, all four prompts named ✓, only saveable technology ✓, flat layout ✓, labelled
+code files ✓, ch05 and ch06 receive the text ✓. ch07 and ch08 **FAIL** "never receives the team's text". That is
+a router limitation, worked around by the handoff rule above. Two warnings: the file name (until `XX` is replaced)
+and length, 15.7k characters against the 4,000 warning. `cost_estimate.py` on gpt-6-luna: Light $0.01,
+Typical $0.03, Heavy $0.05.
+
+**Why 15.7k characters.** The instructor evaluates only what the prompt states. Every Must needs a measurable
+criterion, and the scoring rule and sample-data composition must be exact, or the acceptance tests cannot be
+deterministic. We do not repeat methods the four prompts already contain. The typical cost of $0.03 is about the
+same as the old seven-prompt full run ($0.02).
+
 ## 10. Run Brief
 The Run Brief is [RUN_BRIEF.md](RUN_BRIEF.md). The agents do not read this Full Spec.
 

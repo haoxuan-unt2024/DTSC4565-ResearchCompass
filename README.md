@@ -106,12 +106,13 @@ history, keep `project.json` in git. Only search queries and `ask` questions are
 
 | File | What |
 |---|---|
-| [docs/RUN_BRIEF.md](docs/RUN_BRIEF.md) | Project brief v2 (what se-agent reads; under 4,000 characters) |
+| [teamXX_project.md](teamXX_project.md) | **Final project deliverable**: the 8-section prompt the instructor runs with se-agent's ch05–ch08 prompts |
+| [docs/RUN_BRIEF.md](docs/RUN_BRIEF.md) | Project brief v2 (under 4,000 characters) |
 | [docs/FULL_SPEC.md](docs/FULL_SPEC.md) | Full Spec: requirements R1–R35, models, architecture, tests, run plan |
 | [docs/00_team_charter.md](docs/00_team_charter.md) | Roles, per-sprint tasks, Definition of Done |
 | [docs/01_requirements.md](docs/01_requirements.md) – [docs/06_evolution_and_retro.md](docs/06_evolution_and_retro.md) | Phase deliverables |
 | [docs/workbook.md](docs/workbook.md) | Running team log |
-| [se-agent-prompts/prompts/](se-agent-prompts/prompts/) | Our 8-section se-agent prompts |
+| [se-agent-prompts/prompts/](se-agent-prompts/prompts/) | Our earlier 8-section se-agent prompts (course history; the final run uses se-agent's own four) |
 
 ## Known limits
 

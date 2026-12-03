@@ -1,106 +1,114 @@
 # Research Compass: Team Project Prompt
 
 ## 1. Role
-You are the engineering team building Research Compass, a small Python command-line tool. The system modeling (ch05_process_model.md), architecture (ch06_architecture.md), design and implementation (ch07-design.md) and software testing (ch08-software-testing.md) specialists each apply their own method to the project facts below and hand work forward, so the result is one coherent, runnable application. Priorities, in order: (1) correctness against the numbered requirements, (2) the user's data is never lost or corrupted, (3) maintainability and testability, (4) security and privacy, (5) simplicity: the least code, files and dependencies that satisfy the requirements.
+
+Engineer a Python CLI for thesis research. Prioritize requirements, data integrity, maintainability and testability, security and privacy, then simplicity.
 
 ## 2. Context
-**Problem.** Graduate students starting a thesis keep literature notes in scattered files and choose topics by gut feeling. **Purpose.** Turn a research interest into an organized literature survey: find papers, record structured notes, export a literature matrix and outline; later, compare candidate topics with transparent indicators and draft a proposal skeleton. **User.** One graduate student on their own laptop, a few times a week for 1–2 semesters; may not be a programmer; may use a screen reader.
 
-**Boundary.** Inside: the CLI, the student's project JSON file, exports written to stdout or a chosen file. Outside: the Paperclip paper-search service (optional, live mode only) and the file system. No server, database, accounts, web UI, sharing, or AI feature in the app.
+**Problem.** Graduate students scatter literature notes and choose topics subjectively. Organize surveys, compare topics and draft proposals for one graduate student on a laptop, a few times weekly for 1–2 semesters. Assume no programming expertise and possible screen reader use. Semester load: about 20 searches, 50 papers, 100 notes.
 
-**Approved data sources.** (a) Bundled fictional sample papers, the default for demos and all tests; (b) the Paperclip SDK (`gxl_paperclip`), installed separately by the user, used only when `--offline` is absent. Its whole interface is: `PaperclipClient.from_env()` (raises if not signed in) and `client.search(query, limit=n, timeout=60)` returning an object with `.papers` (list of dicts: `document_id` or `id`, `title`, `authors` as a string or list, `pub_date` or `year`, `doi`, `abstract`) and `.result_id`. Errors are exceptions named `AuthError`, `RateLimitError`, `RequestTimeoutError`, `NetworkError`, `ServerError`. Use nothing else from it.
+**Boundary.** The CLI, project JSON and exports to stdout or a chosen file are in scope. Filesystem and optional live Paperclip are external. No server, database, accounts, web UI, sharing, AI feature or deployment.
 
-**Values the four prompts ask for** (use these wherever a placeholder reads UNKNOWN):
-- Requirements document: Section 4 of this prompt, approved by the team and instructor. There is no separate requirements phase: record gaps as assumptions; do not stop for them.
-- Process model: incremental; Inc 1 = all Musts, Inc 2 and Inc 3 = Shoulds (Section 4).
-- Existing system: none is supplied; build from this prompt.
-- Model purpose: documentation, and specification for the data model and project-file format.
-- Mandated technology / target platform: Python 3.10+ standard library on Windows, macOS, Linux; host = target; tests use pytest.
-- Test levels: unit, component, system and release; user testing as a plan only. Operational profile: about 20 searches, 50 papers, 100 notes per semester. Size budget: at most about 60 tests.
+**Approved data sources.** Bundled fictional papers for demos and tests. Live mode only uses the optional `gxl_paperclip` SDK, installed separately. Use only `PaperclipClient.from_env()` (raises if not signed in) and `client.search(query, limit=n, timeout=60)`. The result exposes `.result_id` and `.papers`, a list of dicts with `document_id` or `id`, `title`, `authors` (string or list), `pub_date` or `year`, `doi`, `abstract`. Named exceptions: `AuthError`, `RateLimitError`, `RequestTimeoutError`, `NetworkError`, `ServerError`.
+
+**Project environment and assumptions.** Section 4 is authoritative. No existing system or separate requirements phase. Models document behavior and specify the data model and project-file format.
 
 ## 3. Task/Objective
-Produce a working, tested Research Compass: Increment 1 complete, then Increments 2 and 3 if the run continues. Success: a student following the README installs it, runs every Must command with `--offline`, and runs all tests with one command; every Must is traced to a model element, a component, code, and a test that would fail if the behavior broke. Expected outcomes: **models** fixing the entities, states and failure paths; an **architecture** whose layering makes the NF requirements hold; **complete source files** (no stubs or pseudocode) with tests; a **test report** honest about what was executed; **integration**: all files work together under the names in Section 7.
+
+Implement all three increments in order. Deliver an integrated, runnable app, complete source and tests, stable interfaces, docs and traceability. No stubs, placeholders, empty implementations, pseudocode or tests that bypass behavior. Identify unfinished R-IDs and files if incomplete. Separate implementation from execution evidence.
 
 ## 4. Requirements
-Business data: a **Project** (name, interest, chosen topic, research questions, method, phases, last search results, survey entries); a **SurveyEntry** = one Paper + theme, method, finding, limitation, relevance (0 = unrated, else 1–5); a **Paper** (id, title, authors, year or none, doi, abstract, source); a **Phase** (name, whole weeks). Citation: first author's last name; "A & B" for two authors, "A et al." for three or more; "n.d." without a year, e.g. "(Alpha et al., 2025)".
 
-**Must, Increment 1** (IDs match our approved Full Specification)
-- R1 `init <name> --interest <text>` creates the project file (default `project.json`, override with `--project`).
-- R2 `init` refuses to overwrite an existing file unless `--force`.
-- R3 `search <query> [--limit N]` (default 20) prints results numbered 1..N: title, citation, id, source; papers already surveyed are marked `*`.
-- R4 `add 1,2 3` or `add all` adds results from the last search.
-- R5 `add` rejects a number outside 1..N, a non-number, or use before any search; survey unchanged.
-- R6 A paper matching a surveyed one by id, DOI (case-insensitive) or normalized title (lower-case, punctuation and extra spaces removed) is skipped; "skipped N duplicate(s)" is printed.
-- R7 `note <id> [--theme --method --finding --limitation --relevance]` changes only given fields; text is whitespace-collapsed, theme lower-cased; an empty string clears a field; unknown id rejected.
-- R8 Relevance accepts integers 1–5 only; 0, 6, −1, "high" are rejected and the old value kept.
-- R9 `matrix` prints a Markdown table, one row per paper: Ref, Title, Theme, Method, Key finding, Limitation, Relevance; `|` in text is escaped.
-- R10 `outline` groups papers by theme (largest group first, "unsorted" last), lists citation and finding, and ends with "Gaps reported in the literature" listing every limitation.
-- R11 Any handled error prints one line starting `error:` on stderr with what to do next, exits 1, and leaves the project file byte-identical. No tracebacks.
-- R12 `--offline` uses the bundled sample papers; every command then works with no network or account.
-- R26 Saves write a temp file, flush and fsync, then `os.replace`; on any failure the project file is unchanged and no temp file remains.
-- R27 Each save first keeps the previous file as `<file>.bak`.
-- R28 Loading rejects invalid JSON, a non-object top level, `schema_version` other than 1, duplicate paper ids, relevance outside 0–5, and phases under 1 week, naming the problem.
-- R29 With 200 papers, save + load + matrix + outline take under 2 s; the full suite under 10 s.
-- R30 Plain-text output; meaning never carried by colour alone.
-- R31 The Paperclip key comes only from the SDK's own login or the `PAPERCLIP_API_KEY` environment variable and is never written to the project file, exports, logs, or code.
-- R32 Paperclip problems (SDK not installed, not signed in, each error name above) give a one-line hint naming `--offline`, exit 1.
-- R33 The app makes no paid AI calls; tests cost nothing and need no network.
-- R34 Logic modules never import the CLI module; only `sources.py` imports `gxl_paperclip`.
+Implement all 31 requirements. Keep Full Specification priorities and increments. **Optional, excluded from this run:** narrower-topic suggestions, an AI reader and corpus filters.
 
-**Should, Increment 2**
-- R13 `check` warns: fewer than 10 papers; papers missing theme, finding or relevance; one-paper themes; no paper from the last 3 years; no limitation recorded.
-- R14 `topics q1 q2 …` compares 1–8 distinct queries (0 or more than 8: error) and shows per topic: score 0–100, verdict, papers found, % recent, % with gap phrases, % review titles.
-- R15 Score = round(100 × (0.35·recent + 0.30·gap + 0.20·volume + 0.15·unsaturated)); recent = share published this year or last; gap = share of abstracts containing a gap phrase ("remains unclear", "open question", "future work", "limitation", "challenge", "not yet", "gap", "unexplored"); volume = min(n, 40)/40; review = share of titles containing review, survey, overview, systematic or meta-analysis; unsaturated = 1 − min(review/0.4, 1). Verdict: n < 5 "too narrow" (ranked last); review ≥ 0.4 "saturated"; else ≥ 60 "promising", ≥ 40 "possible", otherwise "weak". Indicators come from metadata only; the output says so.
-- R16 Papers without a year (abstract) are left out of the recent (gap) share, and their count is shown; over half missing either → "low confidence".
-- R17 Report how many of 5 alternative weightings (equal weights; each indicator dropped in turn, rest rescaled to sum 1) keep the same topic first, e.g. "stays first under 4 of 5".
+**Data.** Project: name, interest, chosen topic, research questions, method, phases, last search results, survey entries. SurveyEntry: one Paper plus theme, method, finding, limitation and relevance (0 unrated, else 1–5). Paper: id, title, authors, year or none, doi, abstract, source. Phase: name, whole weeks. Cite by last name: first author, “A & B” for two, “A et al.” for three or more; “n.d.” without a year, e.g. “(Alpha et al., 2025)”.
 
-**Should, Increment 3**
-- R19 `proposal` prints sections 1–7 (Topic, Background by theme, Gap, Research questions, Method, Timeline, Risks) and References, with citations.
-- R20 A missing part appears as `_TODO: …_`; readiness problems go to stderr as warnings.
-- R21 `plan --rq TEXT --method TEXT --phase "Name:weeks"` (repeatable); weeks 1–52 whole numbers; the timeline shows each phase's end week and the total (4, 8, 4 → 4, 12, 16, "Total: 16 weeks").
-- R22 `bib` prints one BibTeX entry per paper with unique keys (`alpha2025federated`, then suffixes `b`, `c`).
-- R23 `restore` swaps the project file and its `.bak` (twice returns to the original); a damaged backup is refused, file unchanged.
+**Program-level CLI (R1, R11, R12).** One `compass.py` parser contract: global options `--offline` and `--project <path>` are accepted only before the subcommand, alone or together. Post-subcommand placement and other parse errors follow R11 without project mutation.
 
-**Optional, not in this run:** narrower-topic suggestions, an AI reader, corpus filters.
+**Must, Increment 1 — Literature survey and foundations**
 
-**Acceptance criteria (release tests, run with `--offline`, current year injected as 2026):**
-1. After a search, `add 99` → `error:`, exit 1, project bytes unchanged.
-2. After adding demo_01, `note demo_01 --relevance 7` → error, relevance unchanged.
-3. `topics "federated learning medical imaging" "LLM hallucination" "quantum crop scheduling"` → federated ranked first, hallucination "saturated", quantum "too narrow".
-4. Phases 4, 8, 4 → timeline ends at week 16.
-5. Without the SDK installed, `search x` (live) prints the install/`--offline` hint, exit 1, no traceback.
-6. `init`, `search`, `add all`, `note`, `matrix`, `outline` in a fresh folder succeed end to end.
+- **R1** `init <name> --interest <text>` creates the project file, default `project.json`, overridden by global `--project`.
+- **R2** `init` refuses overwrite unless `--force`.
+- **R3** `search <query> [--limit N]` (default 20) prints 1..N with title, citation, id, source and `*` if surveyed (R6).
+- **R4** `add 1,2 3` or `add all` adds results from the last search.
+- **R5** Reject selections outside 1..N, nonnumbers and add before search. Keep survey unchanged.
+- **R6** Mark and deduplicate by the same rule: match id, normalized title (lower-case, punctuation and extra spaces removed), or two nonempty trimmed DOIs case-insensitively. Missing, null, empty and whitespace-only DOIs are absent. Skip duplicates on add and print "skipped N duplicate(s)".
+- **R7** `note <id>` flags: `--theme`, `--method`, `--finding`, `--limitation`, `--relevance`. Collapse text whitespace, lower-case theme, clear supplied blank text and keep omitted fields. Reject unrecognized ids. Validate all fields before mutation.
+- **R8** Supplied relevance must parse as integer 1–5. Blank or invalid (e.g. 0, 6, −1, "high") → reject the whole update under R11. Stored 0 is unrated, unavailable via `note`.
+- **R9** `matrix` prints a Markdown row per paper: Ref, Title, Theme, Method, Key finding, Limitation, Relevance. Escape pipes in text.
+- **R10** `outline` groups by theme, largest first and "unsorted" last. List citations and findings, then every limitation under "Gaps reported in the literature".
+- **R11** A handled error exits 1 with one actionable `error:` line on stderr and no traceback. Keep the project byte-identical except on failed restore rollback (R23). In that case report what failed and how to recover using retained copies.
+- **R12** With `--offline`, use bundled papers and allow every command without network or account.
+- **R26** Stage new primary beside it, flush and fsync, then `os.replace` after R27. On handled save failure preserve primary bytes, clean temps and report per R11. Replacements are separate.
+- **R27** On overwrite, stage prior primary bytes, flush and fsync, then replace `<file>.bak` before primary. Backup stage/flush/sync/replace failure preserves both original files. Subsequent primary replacement failure keeps original primary and refreshed backup. R26 cleanup and R11 apply. Initial save creates no backup.
+- **R28** Reject and identify invalid JSON, a non-object root, `schema_version` other than 1, duplicate paper ids, relevance outside 0–5 or phases under 1 week.
+- **R29** With 200 papers, save + load + matrix + outline take under 2 s. Full suite under 10 s.
+- **R30** Plain-text output with no meaning conveyed by colour alone.
+- **R31** Paperclip key only from SDK login or `PAPERCLIP_API_KEY`. Never write it to the project, exports, logs or code.
+- **R32** SDK absent, signed out or named SDK exception: one-line hint naming `--offline`, exit 1 (R11).
+- **R33** No paid AI calls. Tests cost nothing and need no network.
+- **R34** Logic modules never import the CLI. Only `sources.py` imports `gxl_paperclip`.
+
+**Should, Increment 2 — Topic comparison**
+
+- **R13** `check` warns for fewer than 10 papers, missing theme, finding or relevance, one-paper themes, no paper from the last 3 years, and no recorded limitation.
+- **R14** `topics q1 q2 …` takes 1–8 queries. Trim, collapse internal whitespace to one space and case-fold to normalize. Reject invalid count, blank normalized queries or duplicate normalized queries under R11 before retrieval. Retrieve and display original text. Show score 0–100, verdict, count, and recent, gap and review percentages or N/A.
+- **R15** Score and verdict:
+  - **Inputs.** n = returned papers. Recent = share from this year or last among usable years. Gap = share among nonblank abstracts containing "remains unclear", "open question", "future work", "limitation", "challenge", "not yet", "gap" or "unexplored". Volume = min(n, 40)/40. Review = share of all returned papers with review, survey, overview, systematic or meta-analysis in title. Unsaturated = 1 − min(review/0.4, 1).
+  - **Calculation.** For n > 0, score = round(100 × (0.35·recent + 0.30·gap + 0.20·volume + 0.15·unsaturated)). Use Python's round to produce the displayed integer score and retain the unrounded score for ranking under R17. State that indicators use metadata only.
+  - **Exceptions.** Follow R16 for unavailable indicators and bypass the formula at n = 0.
+  - **Verdict, in order.** n < 5 "too narrow"; review ≥ 0.4 "saturated"; displayed score ≥ 60 "promising", ≥ 40 "possible", otherwise "weak".
+- **R16** Usable year = positive integer calendar year after normalization. Show separate missing-year and missing-abstract counts. Zero denominator → N/A, with zero for its scoring indicator and unchanged weights. For n > 0, show "low confidence" when either count exceeds n/2. For n = 0, report no papers, score 0, "too narrow", three N/A shares and both missing counts 0 under every weighting.
+- **R17** Rank n ≥ 5 before narrower topics, then by descending unrounded score within each group, then alphabetically by normalized R14 query on exact ties. Other verdicts do not affect rank. Re-rank using five alternatives: equal weights, then omit each indicator in turn and rescale remaining weights to sum to 1. Use the same ranking and R16 exception each time, even when all topics are narrow. Count runs with the same normalized first query as baseline, e.g. "stays first under 4 of 5".
+
+**Should, Increment 3 — Proposal, planning, bibliography and restore**
+
+- **R19** `proposal` prints Topic, Background by theme, Gap, Research questions, Method, Timeline, Risks (sections 1–7), and References, with citations.
+- **R20** Missing proposal parts appear as `_TODO: …_`. Readiness warnings go to stderr.
+- **R21** `plan --rq TEXT --method TEXT --phase "Name:weeks"` (repeatable phases). Whole weeks 1–52. Show each end week and total (4, 8, 4 → 4, 12, 16, "Total: 16 weeks").
+- **R22** `bib` prints one BibTeX entry per paper, unique keys (e.g. `alpha2025federated`, then suffixes `b`, `c`).
+- **R23** Staged `restore`:
+  - **Validation.** Validate both files before mutation. Missing or invalid → R11.
+  - **Staging.** Stage both originals beside the project. Flush and fsync before replacement. Preserve originals for rollback.
+  - **Success.** Swap primary and backup using file replacements. Two successes reproduce both originals byte for byte.
+  - **Handled failure.** Before replacement preserve both files. After first replacement attempt byte-identical rollback of both. Clean temps and report under R11 if no replacement occurred or rollback succeeds.
+  - **Failed rollback.** Keep remaining recovery copies, including any sole recoverable copy. Report failure and recovery instructions (R11).
+  - **Limits.** Single writer, best-effort rollback. Document process termination, power loss, filesystem guarantees, concurrent writers and rollback failure. No startup recovery, persistent journal, database or new commands.
+
+**Release tests.** Inject year 2026. Use offline mode except in scenario 5. Argument vectors below omit the executable. Every negative case checks R11.
+
+1. After search, argv `["--offline", "add", "99"]` → error, exit 1, project bytes unchanged.
+2. After adding demo_01, argv `["--offline", "note", "demo_01", "--relevance", "7"]` → error, relevance unchanged.
+3. `topics` with "federated learning medical imaging", "LLM hallucination", "quantum crop scheduling" → federated first, hallucination "saturated", quantum "too narrow".
+4. Plan phases 4, 8, 4 → timeline ends at week 16.
+5. Simulate SDK unavailable, argv `["search", "x"]` → install/`--offline` hint, exit 1, no traceback or network.
+6. Fresh temporary working directory: `python compass.py --offline init thesis --interest "x"` → exit 0, creates `project.json` storing name `thesis` and interest `x`, no network. Then run offline search, add all, note a surveyed id, matrix and outline successfully.
+
+Test explicit `--project` before a subcommand, alone and with `--offline`, verifying the chosen path. Test both global options after the subcommand for R11 errors and no mutation.
 
 ## 5. Constraints
-- Generated source code: Python only, in a flat file layout with no folders and a unique file name per file. Standard library only; pytest is the sole test dependency; Paperclip SDK optional and imported lazily inside `sources.py`.
-- Sample data (`sample_data.py`): 16 fictional records with ids `demo_01`…`demo_16`, source "demo (fictional)", placeholder authors such as "Author Alpha"; no real people, no personal data. Exactly: 7 on federated learning for medical imaging (years 2025–2026, every abstract with a gap phrase, no review titles); 6 on LLM hallucination (3 with "Survey" or "Review" in the title); 3 on quantum annealing for crop scheduling; no group uses another group's query words (Section 4, criterion 3). Offline search keeps papers whose title + abstract contain at least half the query words (3+ letters), ordered by matches, then year (newest first), then id.
-- Privacy and security: no personal data collected; no credentials, keys, or secrets in code, tests, docs, or output; validate every input at the CLI boundary; write only the project file, its `.bak`, a temp file beside it, and a user-named export file; no other network calls.
-- Do not invent requirements, commands, technologies, services, or features beyond Section 4; do not add the optional items. Prefer one obvious implementation over a configurable one. No deployment.
-- Cost: keep documents short so code fits; never repeat a file unchanged.
+
+- Python 3.10+ standard library on Windows, macOS and Linux (host = target). Pytest is the sole test dependency. Lazy optional SDK import under R34. Keep source and tests flat.
+- `sample_data.py` contains 16 fictional records `demo_01`…`demo_16` with source "demo (fictional)" and placeholder authors such as "Author Alpha": 7 federated learning for medical imaging (2025–2026, every abstract has a gap phrase, no review titles), 6 LLM hallucination (3 "Survey" or "Review" titles), 3 quantum annealing for crop scheduling. No group uses another group's scenario 3 query words. Offline search matches title + abstract against at least half the query words of 3+ letters, ordered by match count, newest year, then id.
+- No real people or personal data. No secrets or credentials in code, tests, docs, logs or output (R31). Validate inputs at the CLI boundary. Write only the project, its backup, adjacent staging files (retain recovery copies per R23) and a user-named export. Network access is limited to approved live Paperclip retrieval.
 
 ## 6. Process
-The router chooses the order; each specialist works from this prompt plus any earlier work it receives.
-- **ch05_process_model.md:** context diagram (student, CLI, project file, Paperclip, sample data); use cases for init, search/add, note, export, topics, plan/proposal, restore; class model of Project, SurveyEntry, Paper, Phase, TopicCandidate; sequence diagrams for search→add (with duplicate and out-of-range paths) and save (temp file, fsync, `.bak`, replace, failure path); a state diagram of a SurveyEntry (added → noted → rated, cleared field). Trace each element to R-IDs.
-- **ch06_architecture.md:** a layered architecture: `compass.py` (CLI, all I/O and exit codes) → logic `survey.py`, `topics.py`, `proposal.py` → `storage.py`, `sources.py`, all using `models.py`. `PaperSource` interface with `OfflineSource` and `PaperclipSource` adapters (Adapter + Strategy) so a new source needs no change elsewhere. Record decisions with alternatives (JSON file vs SQLite; stdlib vs click) and how R11, R26–R29, R31–R34 are met.
-- **ch07-design.md:** implement test-first, one increment at a time, Inc 1 complete before Inc 2. Domain functions are pure and take `now_year` as a parameter; constants (weights, thresholds, gap phrases) live at the top of `topics.py` so a business rule changes in one place; every public function has a docstring naming its R-ID; errors are typed exceptions turned into `error:` lines only in `compass.py`.
-- **ch08-software-testing.md:** unit tests per module, component tests across storage/sources, system tests through `main(argv)`, black-box release tests from the six acceptance criteria; boundary and negative cases for R5, R8, R14, R21, R28; a fake Paperclip client (never the network); one AST test for R34. Each test names its R-ID.
-- **Handoff.** A later specialist may see only earlier outputs, not this prompt. So the modeling and architecture outputs each end, just before their handoff block, with "Project facts for implementation and testing": every R-ID with its criterion in one line, the six acceptance criteria, the sample-data rule, the file list, and the Section 5 constraints, shortened but never changed.
-- **Consistency.** Requirement → model element → component → function → test must agree. If two artifacts conflict, Section 4 wins; record the conflict in ISSUES.md with the decision taken. Unresolved gaps become listed assumptions, not new features.
+
+Reuse prompt methods and handoff schemas. Router controls selection and limits. Hand off interface decisions, invariants, file inventory, issues and evidence by R-ID. Keep docs concise.
+
+- **ch05_process_model.md:** Model student, CLI, files, offline data and external Paperclip boundary. Give Project, SurveyEntry, Paper, Phase and TopicCandidate attributes, ownership, relationships, multiplicities and invariants. Trace interactions, preconditions, states and failures, including validation and recovery, to R-IDs. Notes and ratings are independently editable.
+- **ch06_architecture.md:** Document layered single-process architecture with Mermaid component and dependency views and a decision table. `compass.py` orchestrates and translates CLI errors. Domain `survey.py`, `topics.py` (scoring/ranking), `proposal.py` import neither CLI nor infrastructure. `storage.py` owns persistence/recovery, `sources.py` retrieval/SDK errors, `sample_data.py` fixtures, `models.py` shared contracts. Define PaperSource, OfflineSource, PaperclipSource (Adapter + Strategy), interfaces, error propagation, trust boundaries and localized source extension. Justify JSON vs SQLite, stdlib vs click and adapter vs direct SDK on quality attributes. Explain single-writer/filesystem limits.
+- **ch07-design.md:** All three increments: complete runnable code, test-first by R-ID. Separate modules and concerns, document stable contracts. Share identity, centralize deterministic scoring/ranking, inject `now_year`, validate before mutation, normalize metadata without invention, share load/restore validation and stage writes. Preserve fictional labels and distinguish notes from evidence. Sanitize typed CLI errors. Report incomplete R-IDs/files.
+- **ch08-software-testing.md:** Unit: identity, notes, citations, scoring, timeline. Component: storage, fault injection, fake SDK. System: `main(argv)` in temp projects. Release and regression: measure Section 4 acceptance outcomes, trace by R-ID, parameterize boundaries and failures with deterministic fixtures. Budget approximately 60 tests at most. Mark results not executed without execution evidence. Cover CLI placement, R6–R8, R14–R17 (both tie types), R21, R26–R28 (bytes and temporary-file cleanup), R32, R29 timing and R34 AST checks. For R23 test successful restore, invalid backup, failure before replacement, failure between replacements, successful rollback, failed rollback, recovery-copy preservation, and two successful restores returning both files to their original bytes. Assert R23 temporary-file cleanup where required. User testing is plan-only.
 
 ## 7. Output Format
-- Models and architecture: Markdown with Mermaid diagrams and a decision table; brief.
-- Code: each file in its own fenced `python` block whose first line is a comment with the file name, e.g. `# storage.py`. Files: `models.py`, `storage.py`, `sources.py`, `sample_data.py`, `survey.py`, `topics.py`, `proposal.py`, `compass.py` (entry point: `python compass.py --offline init thesis --interest "x"`), and tests `test_storage.py`, `test_sources.py`, `test_survey.py`, `test_topics.py`, `test_proposal.py`, `test_compass.py`, `test_quality.py`, `test_release.py`. When a later increment changes a file, output the whole file again, never a fragment or diff.
-- README (Markdown, not a code block): purpose, Python version, dependencies (`pytest` for tests; optional Paperclip install), install, run commands with `--offline` examples, test command `python -m pytest -q`, data-file location, and how to undo with `restore`.
-- A traceability table R-ID → model element → file/function → test name → status (implemented / tested / not executed).
-- ISSUES.md content: known limitations, assumptions, open issues.
+
+- Supply these 16 complete flat Python files, one fenced `python` code block per file with a filename comment on the first line. Re-emit complete files only when changed.
+- Source: `models.py`, `storage.py`, `sources.py`, `sample_data.py`, `survey.py`, `topics.py`, `proposal.py`, `compass.py`.
+- Tests: `test_storage.py`, `test_sources.py`, `test_survey.py`, `test_topics.py`, `test_proposal.py`, `test_compass.py`, `test_quality.py`, `test_release.py`.
+- Provide Markdown models and architecture, README and ISSUES.md content as prose in the response. The router saves response text in step reports and extracts labeled Python blocks into app files. README covers purpose, Python and dependencies, install/run/test for all target platforms, offline examples consistent with Section 4, `python -m pytest -q`, project location, restore and its storage limits. ISSUES.md records assumptions, limitations and open issues.
 
 ## 8. Verification
-Before finishing, check and report each item as met, not met, or not verifiable:
-- Every Must R-ID has a model element, code, and at least one test that would fail if the behavior broke; every Should in scope likewise.
-- Models agree with Section 4 and with each other; code follows the layering (no logic module imports `compass.py`; only `sources.py` imports the SDK).
-- All files listed in Section 7 exist, import each other by these exact names, and need only Python and pytest.
-- Boundary and failure paths are tested: R5, R8, R11, R14, R21, R23, R26, R28, R32.
-- No secrets, keys, personal data, network calls in tests, or features outside scope.
-- Install, run, and test instructions are complete for Windows, macOS, and Linux.
-- A new paper source or a changed score weight needs a change in one module only.
-- State assumptions, limitations, and unresolved issues. Do not claim that code ran or tests passed unless you have execution output; otherwise mark results "not executed".
+
+Provide a matrix for all 31 requirements: R-ID → model → component → file/function → test → implementation and verification status. Distinguish implemented from incomplete, and verified from not executed or not verifiable. List every mismatch and incomplete requirement or file. Verify all increments, filenames, imports, interfaces, parser/README/test parity, business rules, integrity and recovery, privacy, security, accessibility, R29 and localized source extension. Claim test results only with actual execution evidence.
